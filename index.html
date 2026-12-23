@@ -273,7 +273,7 @@ function place(i, r, c){
       S.stats.lines += res.n;
       busy=false; afterPlace(res.n);
     }, 380);
-    sfx(res.n>1?"clear2":"clear1");
+    if(!cheer(res.n>1?"great":"win")) sfx(res.n>1?"clear2":"clear1");
   } else afterPlace(0);
   return true;
 }
@@ -281,8 +281,8 @@ function afterPlace(n){
   if(S.tray.every(p=>!p)) S.tray = newTray(false);
   const emptyBoard = S.board.every(row=>row.every(x=>!x));
   if(tut===2){ tut=3; S.tutDone=true; clearBubbles(); say(SAY.tut3); }
-  else if(emptyBoard && n) { toast("全部清空！"); say(SAY.empty); }
-  else if(n>1){ toast("一次消 "+n+" 行！"); say(pick(SAY.clear2)); }
+  else if(emptyBoard && n) { toast("全部清空！"); sayCheer(SAY.empty); }
+  else if(n>1){ toast("一次消 "+n+" 行！"); sayCheer(pick(SAY.clear2)); }
   else if(n===1){ toast(pick(SAY.clear1)); }
   if(trayStuck()){ setTimeout(()=>{ if(trayStuck()) say(SAY.noFit); }, n?1600:300); }
   save(); render();
@@ -414,6 +414,15 @@ function tone(freq, t0, dur, vol=0.18, type="sine"){
   g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t0+dur);
   o.connect(g).connect(actx.destination); o.start(actx.currentTime+t0); o.stop(actx.currentTime+t0+dur+0.05);
 }
+/* Suno 做的慶祝短歌：audio/win.mp3（小過關）、audio/great.mp3（大過關）；沒有檔案就用內建音效 */
+const clips={};
+["win","great"].forEach(n=>{ const a=new Audio(`audio/${n}.mp3`); a.preload="auto"; a.volume=0.8; a.onerror=()=>{a._bad=true;}; clips[n]=a; });
+let cheerAt=0;
+function cheer(n){
+  const a=clips[n]; if(!S.set.sound || !a || a._bad || a.readyState<2) return false;
+  try{ bgm.volume=0.08; a.currentTime=0; a.play().catch(()=>{}); a.onended=()=>{ bgm.volume=0.22; }; cheerAt=Date.now(); return true; }catch(e){ return false; }
+}
+function sayCheer(t){ if(Date.now()-cheerAt>2000) say(t); }   // 有播慶祝歌就不再念，避免疊在一起
 function sfx(kind){
   if(!S.set.sound || !actx) return;
   try{
@@ -634,7 +643,8 @@ function checkHouse(){
   if(same){
     hDay(); S.house.done++;
     if(H.tries===0 && S.house.level<HSPEC.length) S.house.level++;
-    sfx("clear2"); say(pick(["完全正確，記性真好！","一模一樣，太厲害了！","蓋得真漂亮！"]));
+    if(!cheer(H.tries===0?"great":"win")) sfx("clear2");
+    sayCheer(pick(["完全正確，記性真好！","一模一樣，太厲害了！","蓋得真漂亮！"]));
     save(); setPhase("ok");
   } else {
     H.tries++; sfx("bad"); say("差一點點，再試一次看看。"); setPhase("bad");
