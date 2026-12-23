@@ -74,7 +74,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
 .hide{display:none!important}
 .hleft{display:flex;align-items:center;gap:10px}
 #homeBtn{font-size:22px;font-weight:700;padding:10px 18px;border-radius:14px;border:3px solid var(--line);background:var(--panel);font-family:inherit;color:var(--ink)}
-.menu{display:flex;gap:22px;margin-top:18px}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-top:18px;max-height:calc(100vh - 220px);overflow-y:auto;touch-action:pan-y;padding:4px}
 .gamebtn{flex:1;border:3px solid var(--line);background:#fff;border-radius:24px;padding:26px 10px;font-family:inherit;color:var(--ink);font-size:30px;font-weight:700}
 .gamebtn:active{transform:scale(.97);background:#f3ecdc}
 .gamebtn small{display:block;font-size:19px;font-weight:400;color:var(--ink2);margin-top:8px;line-height:1.5}
@@ -93,10 +93,38 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
 #hbtns button{height:84px;font-size:30px;font-weight:700;border-radius:20px;border:3px solid var(--line);background:var(--panel);font-family:inherit;color:var(--ink)}
 #hbtns button.main{background:var(--accent);border-color:var(--accent);color:#fff}
 #hbtns button:active{transform:scale(.97)}
+.gamebtn .ico.mj{grid-template-columns:repeat(3,30px);gap:5px}
+.gamebtn .ico.mj span{height:38px;background:#fffdf6;border:2px solid #d9cdb3;border-radius:6px;font-size:20px;font-weight:700;color:#b03a2e;display:flex;align-items:center;justify-content:center}
+.gamebtn .ico.mj span.g{color:#2e7d4f}
+#mwrap{width:calc(100vw - min(34vw,440px) - 4vw - 48px);height:var(--bs);flex:none;display:flex;align-items:center;justify-content:center}
+#mgrid{display:grid;justify-content:center;align-content:center}
+.mt{position:relative;border-radius:12%/9%;background:#fffdf6;border:2px solid #d9cdb3;box-shadow:0 6px 0 #c9b998,0 7px 0 #b9a882;display:flex;align-items:center;justify-content:center;transition:transform .15s,opacity .3s,background .15s}
+.mt svg{width:82%;height:86%}
+.mt.sel{background:#e1f5ee;border:3px solid #1d9e75;transform:translateY(-8px);box-shadow:0 10px 0 #9fd8c0}
+.mt.hint{animation:hintb 0.9s ease-in-out 3}
+@keyframes hintb{50%{background:#fff3c4;border-color:#e6b422;transform:translateY(-6px)}}
+.mt.gone{opacity:0;transform:scale(.3);pointer-events:none}
+.mt.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#mside{height:var(--bs);width:min(34vw,440px);display:flex;flex-direction:column;gap:14px;flex:none}
+#mmsg{flex:1;min-height:0;background:var(--panel);border:3px solid var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:30px;font-weight:700;line-height:1.45}
+#mmsg small{display:block;font-size:21px;font-weight:400;color:var(--ink2);margin-top:12px;line-height:1.6}
+#mmsg .cnt{font-size:44px;color:var(--accent);margin-top:6px}
+#mbtns{display:flex;gap:12px;flex:none}
+#mbtns button{flex:1;height:84px;font-size:28px;font-weight:700;border-radius:20px;border:3px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#mbtns button small{font-size:15px;font-weight:400;color:var(--ink2)}
+#mbtns button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+#mbtns button.main small{color:#e6f5ee}
+#mbtns button:active{transform:scale(.97)}
 @media (orientation:portrait){
   #hside{height:auto;width:var(--bs)}
   #hmsg{min-height:170px;flex:none}
   #hbtns{flex-direction:row} #hbtns button{flex:1}
+  #mwrap{width:calc(100vw - 40px);height:calc(100vh - 430px);flex:none}
+  #mmsg small{display:none}
+  #mside{height:auto;width:calc(100vw - 40px)}
+  #mmsg{min-height:0;flex:none;padding:14px}
+
   :root{--bs:min(calc(100vw - 40px), calc(100vh - 420px))}
   main{flex-direction:column;gap:20px}
   #side{height:auto;width:var(--bs)}
@@ -115,6 +143,10 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
     <div class="stats hide" id="g2stats">
       <div class="stat">第 <b id="hLv">1</b> 關</div>
       <div class="stat">今天蓋了 <b id="hDone">0</b> 間</div>
+    </div>
+    <div class="stats hide" id="g3stats">
+      <div class="stat">第 <b id="mLv">1</b> 關</div>
+      <div class="stat">今天配了 <b id="mDone">0</b> 對</div>
     </div>
   </header>
   <main id="g1">
@@ -135,12 +167,22 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
       <div id="hbtns"></div>
     </div>
   </main>
+  <main id="g3" class="hide">
+    <div id="mwrap"><div id="mgrid"></div></div>
+    <div id="mside">
+      <div id="mmsg"></div>
+      <div id="mbtns">
+        <button id="mHint">提示<small>亮出一對</small></button>
+        <button id="mNew">換一局<small>重新發牌</small></button>
+      </div>
+    </div>
+  </main>
 </div>
 <div id="drag"></div>
 <div id="toast"></div>
 
 <div class="overlay" id="ovStart">
-  <div class="card" style="max-width:760px">
+  <div class="card" style="max-width:900px">
     <h1>今天想玩哪一個？</h1>
     <div class="menu">
       <button class="gamebtn" id="btnG1">
@@ -149,6 +191,9 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
       <button class="gamebtn" id="btnG2">
         <div class="ico"><span></span><span style="background:#f2a93b"></span><span></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span></span><span style="background:#f2a93b"></span></div>
         看圖蓋房子<small>先記住圖案，<br>再照著蓋出來</small></button>
+      <button class="gamebtn" id="btnG3">
+        <div class="ico mj"><span>中</span><span>東</span><span class="g">發</span><span class="g">發</span><span>中</span><span>北</span></div>
+        麻將配對<small>找出兩張一樣的牌，<br>點一下就消掉</small></button>
     </div>
   </div>
 </div>
@@ -436,6 +481,7 @@ function sfx(kind){
     else if(kind==="clear1"){ [0,2,4,5].forEach((n,i)=>mallet(PENTA[n],i*0.08,0.17)); }
     else if(kind==="clear2"){ [0,2,3,4,5,7].forEach((n,i)=>mallet(PENTA[n],i*0.07,0.17)); mallet(PENTA[5],0.5,0.14,0.9); mallet(PENTA[2]*2,0.5,0.08,0.9); }
     else if(kind==="bad"){ mallet(392,0,0.12,0.25); mallet(329.63,0.13,0.12,0.35); }
+    else if(kind==="match"){ const b=Math.floor(Math.random()*3); mallet(PENTA[b+2],0,0.16,0.35); mallet(PENTA[b+4],0.09,0.15,0.5); }
   }catch(e){}
 }
 
@@ -536,10 +582,9 @@ $("btnNew").onclick=()=>{
 let cur=0;
 function showGame(g){
   cur=g;
-  $("g1").classList.toggle("hide",g!==1); $("g2").classList.toggle("hide",g!==2);
-  $("g1stats").classList.toggle("hide",g!==1); $("g2stats").classList.toggle("hide",g!==2);
+  [1,2,3].forEach(i=>{ $("g"+i).classList.toggle("hide",g!==i); $("g"+i+"stats").classList.toggle("hide",g!==i); });
   $("homeBtn").classList.toggle("hide",!g); $("ovStart").classList.toggle("hide",g!==0);
-  $("title").textContent = g===2 ? "看圖蓋房子" : g===1 ? "方塊排排坐" : "動動腦遊戲大全";
+  $("title").textContent = ["動動腦遊戲大全","方塊排排坐","看圖蓋房子","麻將配對"][g];
 }
 $("btnG1").onclick=()=>{
   unlockAudio(); showGame(1); dayCheck(false);
@@ -550,10 +595,11 @@ $("btnG1").onclick=()=>{
   }
 };
 $("btnG2").onclick=()=>{ unlockAudio(); showGame(2); newHouse(true); };
+$("btnG3").onclick=()=>{ unlockAudio(); showGame(3); if(!M.tiles.length || M.tiles.every(t=>t.gone)) mjDeal(); else mjRender(); mjPoke(); };
 $("homeBtn").onclick=()=>{
   if(busy) return;
   if("speechSynthesis" in window) speechSynthesis.cancel();
-  clearBubbles(); clearTimeout(idleTimer); clearTimeout(H.peekT); selected=-1; tut=0;
+  clearBubbles(); clearTimeout(idleTimer); clearTimeout(H.peekT); clearTimeout(M.idleT); selected=-1; tut=0;
   save(); showGame(0);
 };
 
@@ -661,6 +707,103 @@ hgrid.addEventListener("pointerdown",e=>{
   if(H.built.has(k)){ H.built.delete(k); sfx("pick"); } else { H.built.add(k); sfx("place"); }
   renderHouse();
 });
+
+/* ==================== 麻將配對（攤開找相同） ==================== */
+S.mj = S.mj || {level:1, done:0, day:"", tiles:[], cols:4, rows:3, sel:-1};
+const M = S.mj; M.sel = -1;
+let mjIdle = null; M.idleT = null;
+const mgrid=$("mgrid"), mmsg=$("mmsg");
+const MSPEC=[[6,4,3],[8,4,4],[10,5,4],[12,6,4],[15,6,5],[18,6,6],[21,7,6]];
+const MJKEYS=[]; ["m","p","s"].forEach(s=>{ for(let n=1;n<=9;n++) MJKEYS.push(s+n); }); for(let n=1;n<=7;n++) MJKEYS.push("z"+n);
+const CN="一二三四五六七八九";
+const DOTS={1:[[30,40,15]],2:[[30,22,11],[30,58,11]],3:[[15,17,9],[30,40,9],[45,63,9]],4:[[18,22,9],[42,22,9],[18,58,9],[42,58,9]],
+  5:[[17,19,8],[43,19,8],[30,40,8],[17,61,8],[43,61,8]],6:[[18,16,8],[42,16,8],[18,40,8],[42,40,8],[18,64,8],[42,64,8]],
+  7:[[12,13,6.5],[30,22,6.5],[48,31,6.5],[18,52,6.5],[42,52,6.5],[18,69,6.5],[42,69,6.5]],
+  8:[[18,12,7],[42,12,7],[18,31,7],[42,31,7],[18,49,7],[42,49,7],[18,68,7],[42,68,7]],
+  9:[[12,15,7],[30,15,7],[48,15,7],[12,40,7],[30,40,7],[48,40,7],[12,65,7],[30,65,7],[48,65,7]]};
+function mjFace(key){
+  const s=key[0], n=+key.slice(1);
+  let g="";
+  if(s==="m"){
+    g=`<text x="30" y="35" text-anchor="middle" font-size="30" font-weight="700" fill="#1f2a44">${CN[n-1]}</text><text x="30" y="72" text-anchor="middle" font-size="30" font-weight="700" fill="#b03a2e">萬</text>`;
+  } else if(s==="p"){
+    g=DOTS[n].map(([x,y,r],i)=>{ const col = n===1 ? "#b03a2e" : ((n===5&&i===2)||(n===9&&i===4)||(n===3&&i===1)) ? "#b03a2e" : (i%2? "#2e7d4f":"#2f5fa8");
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="${r>10?4:3}"/><circle cx="${x}" cy="${y}" r="${r*0.38}" fill="${col}"/>`; }).join("");
+  } else if(s==="s"){
+    g=DOTS[n].map(([x,y,r],i)=>{ const h = n<=2 ? 30 : n<=6 ? 20 : 15, w = n===1 ? 12 : 8, col = (n===1||(n===5&&i===2)||(n===9&&i===4)) ? "#b03a2e" : "#2e7d4f";
+      return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${w/2}" fill="${col}"/><rect x="${x-w/2-1}" y="${y-1.5}" width="${w+2}" height="3" fill="#fffdf6"/>`; }).join("");
+  } else {
+    const ch="東南西北中發白"[n-1], col = n===5 ? "#b03a2e" : n===6 ? "#2e7d4f" : "#1f2a44";
+    g = n===7 ? `<rect x="10" y="14" width="40" height="52" rx="6" fill="none" stroke="#2f5fa8" stroke-width="4"/><rect x="17" y="21" width="26" height="38" rx="3" fill="none" stroke="#2f5fa8" stroke-width="2"/>`
+              : `<text x="30" y="55" text-anchor="middle" font-size="44" font-weight="700" fill="${col}">${ch}</text>`;
+  }
+  return `<svg viewBox="0 0 60 80" aria-hidden="true">${g}</svg>`;
+}
+function mjDay(){ const t=today(); if(M.day!==t){ M.day=t; M.done=0; } }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function mjDeal(){
+  mjDay();
+  const [pairs,cols,rows]=MSPEC[Math.min(M.level,MSPEC.length)-1];
+  const kinds=shuffle(MJKEYS.slice()).slice(0,pairs);
+  M.tiles=shuffle(kinds.concat(kinds)).map(k=>({k, g:false}));
+  M.cols=cols; M.rows=rows; M.sel=-1; M.finished=false;
+  mgrid.innerHTML=""; save(); mjRender();
+}
+function mjLeft(){ return M.tiles.filter(t=>!t.g).length/2; }
+function mjRender(){
+  if(mgrid.children.length!==M.tiles.length){
+    mgrid.innerHTML="";
+    M.tiles.forEach((t,i)=>{ const d=document.createElement("div"); d.className="mt"; d.dataset.i=i; d.innerHTML=mjFace(t.k); mgrid.appendChild(d); });
+  }
+  const wr=$("mwrap").getBoundingClientRect(), gap=12;
+  const tw=Math.max(30, Math.min(130, (wr.width-gap*(M.cols-1))/M.cols, ((wr.height-gap*(M.rows-1))/M.rows-8)*0.75));
+  mgrid.style.gridTemplateColumns=`repeat(${M.cols},${tw}px)`; mgrid.style.gridAutoRows=`${tw/0.75}px`; mgrid.style.gap=gap+"px";
+  [...mgrid.children].forEach((el,i)=>{ const t=M.tiles[i]; el.classList.toggle("gone",t.g); el.classList.toggle("sel",i===M.sel); });
+  const left=mjLeft();
+  if(M.finished){
+    mmsg.innerHTML=`全部配完了！<small>${M.level>=MSPEC.length?"已經是最多牌的一關了，真厲害！":"下一局牌會多一點點。"}</small>`;
+    $("mNew").className="main"; $("mNew").innerHTML="再來一局<small>發新的牌</small>";
+  } else {
+    mmsg.innerHTML=`找出兩張一樣的牌<small>點一張，再點另一張一樣的，<br>兩張就會一起消掉。</small><div class="cnt">還剩 ${left} 對</div>`;
+    $("mNew").className=""; $("mNew").innerHTML="換一局<small>重新發牌</small>";
+  }
+  $("mLv").textContent=M.level; $("mDone").textContent=M.day===today()?M.done:0;
+}
+function mjPair(){
+  const seen={};
+  for(let i=0;i<M.tiles.length;i++){ const t=M.tiles[i]; if(t.g) continue; if(seen[t.k]!==undefined) return [seen[t.k],i]; seen[t.k]=i; }
+  return null;
+}
+function mjHint(auto){
+  const p=mjPair(); if(!p) return;
+  p.forEach(i=>{ const el=mgrid.children[i]; el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); setTimeout(()=>el.classList.remove("hint"),2800); });
+  toast(auto?"慢慢找，亮起來的兩張是一對":"亮起來的兩張是一對");
+}
+function mjPoke(){
+  clearTimeout(M.idleT);
+  M.idleT=setTimeout(()=>{ if(cur===3 && !M.finished && $("ovRest").classList.contains("hide")) mjHint(true); }, 30000);
+}
+mgrid.addEventListener("pointerdown",e=>{
+  const el=e.target.closest(".mt"); if(!el || M.finished) return;
+  mjPoke();
+  const i=+el.dataset.i, t=M.tiles[i]; if(t.g) return;
+  if(M.sel===-1 || M.sel===i){ M.sel = M.sel===i ? -1 : i; sfx("pick"); mjRender(); return; }
+  if(M.tiles[M.sel].k===t.k){
+    M.tiles[M.sel].g=true; t.g=true; M.sel=-1; mjDay(); M.done++;
+    sfx("match"); save(); mjRender();
+    if(mjLeft()===0){
+      M.finished=true; if(M.level<MSPEC.length) M.level++;
+      setTimeout(()=>{ if(!cheer("great")) sfx("clear2"); sayCheer("全部配完了，真厲害！"); toast("全部配完了！"); }, 350);
+      save(); mjRender();
+    }
+  } else {
+    const prev=mgrid.children[M.sel]; prev.classList.add("nope"); setTimeout(()=>prev.classList.remove("nope"),300);
+    M.sel=i; sfx("pick"); mjRender();   // 點到不一樣的：改選新的那張，不扣分
+  }
+});
+$("mHint").onclick=()=>{ sfx("pick"); mjPoke(); mjHint(false); };
+$("mNew").onclick=()=>{ sfx("pick"); mjPoke(); mjDeal(); };
+window.addEventListener("resize",()=>{ if(cur===3) mjRender(); });
 
 let lastTick=Date.now();
 setInterval(()=>{
