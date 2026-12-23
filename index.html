@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="方塊排排坐">
+<meta name="theme-color" content="#faf5ea">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<title>方塊排排坐</title>
+<style>
+:root{
+  --bg:#faf5ea; --panel:#fffdf8; --line:#e6dcc8; --empty:#f1ead9; --ink:#3a2f22; --ink2:#7a6a55;
+  --accent:#2e7d5b; --warn:#c0562f;
+  --bs:min(calc(100vh - 120px), 58vw);
+  --cell:calc(var(--bs) / 8);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Heiti TC","Microsoft JhengHei",system-ui,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;flex:none}
+#title{font-size:30px;font-weight:700;letter-spacing:2px;padding:6px 10px;border-radius:12px}
+#title.pressing{background:#efe6d2;transition:background 3s linear}
+.stats{display:flex;gap:14px;font-size:22px;color:var(--ink2)}
+.stats b{color:var(--ink);font-size:26px}
+.stat{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:6px 16px}
+main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-height:0}
+#board{width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);gap:4px;
+  padding:6px;background:var(--line);border-radius:18px;flex:none;position:relative}
+.cell{border-radius:8px;background:var(--empty);transition:background .15s,transform .15s}
+.cell.filled{box-shadow:inset 0 -5px 0 rgba(0,0,0,.18), inset 0 4px 0 rgba(255,255,255,.35)}
+.cell.ghost{opacity:.55}
+.cell.hint{outline:4px dashed var(--accent);outline-offset:-6px;background:#cdeedd}
+.cell.clearing{transform:scale(.2);opacity:0;transition:transform .35s ease-in,opacity .35s ease-in}
+.cell.near{background:#e8f6ee}
+#side{height:var(--bs);display:flex;flex-direction:column;gap:14px;width:min(34vw,440px)}
+#tray{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.slot{flex:1;background:var(--panel);border:3px solid var(--line);border-radius:20px;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+.slot.selected{border-color:var(--accent);background:#eef8f2;box-shadow:0 0 0 5px rgba(46,125,91,.18)}
+.slot.nofit .piece{opacity:.35}
+.slot.empty{background:transparent;border-style:dashed}
+.piece{display:grid;gap:4px;pointer-events:none}
+.piece span{border-radius:7px}
+.piece span.on{box-shadow:inset 0 -4px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.35)}
+#btns{display:flex;gap:12px;flex:none}
+#btns button{flex:1;height:82px;font-size:26px;font-weight:700;border-radius:20px;border:3px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#btns button small{font-size:15px;font-weight:400;color:var(--ink2)}
+#btns button:active{transform:scale(.97);background:#f3ecdc}
+#btnNew.pulse{border-color:var(--warn);background:#fdeee6;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none}
+#drag .piece span{opacity:.92}
+.overlay{position:fixed;inset:0;background:rgba(58,47,34,.45);display:flex;align-items:center;justify-content:center;z-index:100}
+.overlay.hide{display:none}
+.card{background:var(--panel);border-radius:28px;padding:40px 48px;text-align:center;max-width:640px;width:86vw;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.card h1{font-size:44px;margin:0 0 14px}
+.card p{font-size:26px;line-height:1.6;color:var(--ink2);margin:0 0 26px}
+.big{font-size:34px;font-weight:700;padding:22px 60px;border-radius:24px;border:none;background:var(--accent);color:#fff;font-family:inherit}
+.big:active{transform:scale(.97)}
+.row{display:flex;align-items:center;justify-content:space-between;font-size:26px;padding:14px 0;border-bottom:2px solid var(--line)}
+.toggle{font-size:24px;font-weight:700;padding:10px 26px;border-radius:16px;border:3px solid var(--line);background:#fff;font-family:inherit;min-width:110px}
+.toggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ghostbtn{font-size:24px;padding:14px 30px;border-radius:18px;border:3px solid var(--line);background:#fff;font-family:inherit;margin-top:22px}
+.ghostbtn.danger{border-color:var(--warn);color:var(--warn)}
+#toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:28px;font-weight:700;padding:14px 34px;border-radius:40px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+.bubble{position:fixed;z-index:70;background:#fff7d6;border:3px solid #e6b422;color:var(--ink);font-size:26px;font-weight:700;padding:12px 22px;border-radius:20px;pointer-events:none;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@media (orientation:portrait){
+  :root{--bs:min(calc(100vw - 40px), calc(100vh - 420px))}
+  main{flex-direction:column;gap:20px}
+  #side{height:auto;width:var(--bs)}
+  #tray{flex-direction:row;height:180px;flex:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="title">方塊排排坐</div>
+    <div class="stats">
+      <div class="stat">連續玩 <b id="sStreak">1</b> 天</div>
+      <div class="stat">今天消了 <b id="sLines">0</b> 行</div>
+    </div>
+  </header>
+  <main>
+    <div id="board"></div>
+    <div id="side">
+      <div id="tray"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+      <div id="btns">
+        <button id="btnUndo">悔棋<small>退回一步</small></button>
+        <button id="btnHint">提示<small>哪裡放得下</small></button>
+        <button id="btnNew">換一組<small>換新方塊</small></button>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="drag"></div>
+<div id="toast"></div>
+
+<div class="overlay" id="ovStart">
+  <div class="card">
+    <h1>方塊排排坐</h1>
+    <p id="startMsg">把方塊放進格子裡，<br>排滿一整行就會消掉。</p>
+    <button class="big" id="btnStart">開始玩</button>
+  </div>
+</div>
+<div class="overlay hide" id="ovRest">
+  <div class="card">
+    <h1>休息一下</h1>
+    <p>已經玩了半小時囉，<br>喝口水、看看遠方，讓眼睛放鬆。</p>
+    <button class="big" id="btnRest">好的</button>
+  </div>
+</div>
+<div class="overlay hide" id="ovSet">
+  <div class="card" style="text-align:left">
+    <h1 style="text-align:center">設定</h1>
+    <div class="row">語音鼓勵<button class="toggle" id="tVoice"></button></div>
+    <div class="row">音效<button class="toggle" id="tSound"></button></div>
+    <div style="text-align:center">
+      <button class="ghostbtn danger" id="btnReset">清空棋盤重新開始</button><br>
+      <button class="big" id="btnSetClose" style="margin-top:22px">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const N = 8;
+const COLORS = ["#e8604c","#f2a93b","#5bb06b","#3f8fd2","#9b6bd3","#e2739e","#2bb3a8","#c98b4a"];
+const SHAPES = [
+  {c:[[0,0]], w:3},
+  {c:[[0,0],[0,1]], w:6}, {c:[[0,0],[1,0]], w:6},
+  {c:[[0,0],[0,1],[0,2]], w:6}, {c:[[0,0],[1,0],[2,0]], w:6},
+  {c:[[0,0],[0,1],[1,0],[1,1]], w:7},
+  {c:[[0,0],[0,1],[1,0]], w:4}, {c:[[0,0],[0,1],[1,1]], w:4}, {c:[[0,0],[1,0],[1,1]], w:4}, {c:[[0,1],[1,0],[1,1]], w:4},
+  {c:[[0,0],[0,1],[0,2],[0,3]], w:3}, {c:[[0,0],[1,0],[2,0],[3,0]], w:3},
+  {c:[[0,0],[1,0],[2,0],[2,1]], w:2}, {c:[[0,0],[0,1],[0,2],[1,0]], w:2}, {c:[[0,0],[0,1],[1,1],[2,1]], w:2}, {c:[[0,2],[1,0],[1,1],[1,2]], w:2},
+  {c:[[0,0],[0,1],[0,2],[1,1]], w:2}, {c:[[0,1],[1,0],[1,1],[2,1]], w:1},
+  {c:[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], w:2}, {c:[[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]], w:2},
+];
+const SAY = {
+  clear1:["做得好！","消掉一行囉！","漂亮！","真厲害！"],
+  clear2:["一次消好幾行，太厲害了！","哇，好幾行一起消掉！","太棒了，連消好幾行！"],
+  noFit:"放不下了沒關係，按右下角的換一組，換新的方塊。",
+  bad:"這裡放不下喔，換個地方試試看。",
+  hint:"看看亮起來的地方，可以放這裡。",
+  idle:"慢慢來，亮起來的地方可以放方塊喔。",
+  rest:"已經玩了半小時囉，喝口水，休息一下吧。",
+  welcome:"歡迎回來，我們繼續玩。",
+  tut1:"先點右邊的方塊。",
+  tut2:"再點棋盤上的格子，方塊就放上去了。",
+  tut3:"放好了！把一整行排滿，就會消掉喔。",
+  empty:"棋盤全部清空了，太厲害了！",
+};
+const $ = id => document.getElementById(id);
+const boardEl = $("board"), slotEls = [...document.querySelectorAll(".slot")];
+
+let S = load() || fresh();
+let selected = -1, undoStack = [], busy = false, tut = 0, idleTimer = null, idleSaid = false, hintTimer = null;
+
+function fresh(){
+  return {board:Array.from({length:N},()=>Array(N).fill(null)), tray:[null,null,null],
+    stats:{streak:0,lastDay:"",lines:0,linesDay:""}, set:{voice:true,sound:true}, tutDone:false, playMs:0};
+}
+function load(){ try{ const s = JSON.parse(localStorage.getItem("blocks_v1")); return s && s.board ? s : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem("blocks_v1", JSON.stringify(S)); }catch(e){} }
+function today(d=new Date()){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ---------- 規則 ---------- */
+function fits(cells, r, c, b=S.board){
+  for(const [dr,dc] of cells){ const rr=r+dr, cc=c+dc;
+    if(rr<0||cc<0||rr>=N||cc>=N||b[rr][cc]) return false; }
+  return true;
+}
+function anyFit(p, b=S.board){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(fits(p.c,r,c,b)) return true;
+  return false;
+}
+function randPiece(){
+  const tot = SHAPES.reduce((a,s)=>a+s.w,0); let x = Math.random()*tot;
+  for(const s of SHAPES){ x-=s.w; if(x<=0) return {c:s.c, color:COLORS[Math.floor(Math.random()*COLORS.length)]}; }
+  return {c:SHAPES[0].c, color:COLORS[0]};
+}
+function newTray(allFit){
+  for(let tries=0; tries<60; tries++){
+    const t=[randPiece(),randPiece(),randPiece()];
+    const ok = allFit ? t.every(p=>anyFit(p)) : t.some(p=>anyFit(p));
+    if(ok) return t;
+  }
+  return [{c:[[0,0]],color:COLORS[2]},{c:[[0,0]],color:COLORS[3]},{c:[[0,0],[0,1]],color:COLORS[1]}].map(p=>anyFit(p)?p:{c:[[0,0]],color:p.color});
+}
+function trayStuck(){ return S.tray.every(p=>!p || !anyFit(p)) && S.tray.some(p=>p); }
+
+function clearLines(){
+  const rows=[], cols=[];
+  for(let i=0;i<N;i++){
+    if(S.board[i].every(x=>x)) rows.push(i);
+    if(S.board.every(row=>row[i])) cols.push(i);
+  }
+  const cells=new Set();
+  rows.forEach(r=>{for(let c=0;c<N;c++) cells.add(r*N+c);});
+  cols.forEach(c=>{for(let r=0;r<N;r++) cells.add(r*N+c);});
+  return {n:rows.length+cols.length, cells:[...cells]};
+}
+
+/* ---------- 放方塊 ---------- */
+function place(i, r, c){
+  const p = S.tray[i];
+  if(!p || !fits(p.c,r,c)) return false;
+  undoStack.push(clone({board:S.board,tray:S.tray,stats:S.stats}));
+  if(undoStack.length>30) undoStack.shift();
+  p.c.forEach(([dr,dc])=>S.board[r+dr][c+dc]=p.color);
+  S.tray[i]=null; selected=-1;
+  dayCheck(true);
+  sfx("place");
+  const res = clearLines();
+  render();
+  if(res.n){
+    busy=true;
+    res.cells.forEach(k=>boardEl.children[k].classList.add("clearing"));
+    setTimeout(()=>{
+      res.cells.forEach(k=>{S.board[Math.floor(k/N)][k%N]=null;});
+      S.stats.lines += res.n;
+      busy=false; afterPlace(res.n);
+    }, 380);
+    sfx(res.n>1?"clear2":"clear1");
+  } else afterPlace(0);
+  return true;
+}
+function afterPlace(n){
+  if(S.tray.every(p=>!p)) S.tray = newTray(false);
+  const emptyBoard = S.board.every(row=>row.every(x=>!x));
+  if(tut===2){ tut=3; S.tutDone=true; clearBubbles(); say(SAY.tut3); }
+  else if(emptyBoard && n) { toast("全部清空！"); say(SAY.empty); }
+  else if(n>1){ toast("一次消 "+n+" 行！"); say(pick(SAY.clear2)); }
+  else if(n===1){ toast(pick(SAY.clear1)); say(pick(SAY.clear1)); }
+  if(trayStuck()){ setTimeout(()=>{ if(trayStuck()) say(SAY.noFit); }, n?1600:300); }
+  save(); render();
+}
+function dayCheck(played){
+  const t=today(), st=S.stats;
+  if(st.linesDay!==t){ st.linesDay=t; st.lines=0; }
+  if(played && st.lastDay!==t){
+    const y=new Date(); y.setDate(y.getDate()-1);
+    st.streak = (st.lastDay===today(y)) ? st.streak+1 : 1;
+    st.lastDay=t;
+  }
+}
+/* 點棋盤時：找出蓋住被點格子、而且放得下的位置，挑最置中的 */
+function bestAnchorForTap(p, r, c){
+  let best=null, bd=1e9;
+  const h=Math.max(...p.c.map(x=>x[0])), w=Math.max(...p.c.map(x=>x[1]));
+  for(const [pr,pc] of p.c){
+    const ar=r-pr, ac=c-pc;
+    if(fits(p.c,ar,ac)){
+      const d=Math.abs(ar+h/2-r)+Math.abs(ac+w/2-c);
+      if(d<bd){bd=d;best=[ar,ac];}
+    }
+  }
+  if(best) return best;
+  // 點在邊邊角角、形狀超出去時：找最靠近被點格子的可放位置（差 1 格以內）
+  for(let ar=-3;ar<N;ar++) for(let ac=-3;ac<N;ac++){
+    if(!fits(p.c,ar,ac)) continue;
+    const d=Math.min(...p.c.map(([dr,dc])=>Math.max(Math.abs(ar+dr-r),Math.abs(ac+dc-c))));
+    if(d<=1){ const dd=d*10+Math.abs(ar+h/2-r)+Math.abs(ac+w/2-c); if(dd<bd){bd=dd;best=[ar,ac];} }
+  }
+  return best;
+}
+/* 提示：挑消最多行、最貼邊的位置 */
+function findHint(){
+  const order = selected>=0 ? [selected,0,1,2] : [0,1,2];
+  let best=null;
+  for(const i of order){
+    const p=S.tray[i]; if(!p) continue;
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(!fits(p.c,r,c)) continue;
+      const b=clone(S.board); p.c.forEach(([dr,dc])=>b[r+dr][c+dc]=1);
+      let lines=0; for(let k=0;k<N;k++){ if(b[k].every(x=>x)) lines++; if(b.every(row=>row[k])) lines++; }
+      let touch=0; p.c.forEach(([dr,dc])=>{[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,bb])=>{const rr=r+dr+a,cc=c+dc+bb; if(rr<0||cc<0||rr>=N||cc>=N||b[rr][cc]) touch++;});});
+      const score=lines*100+touch+(i===selected?50:0);
+      if(!best||score>best.score) best={i,r,c,score};
+    }
+    if(best && i===selected) break;
+  }
+  return best;
+}
+function showHint(voice){
+  const h=findHint();
+  if(!h){ if(voice) say(SAY.noFit); return; }
+  selected=h.i; render();
+  S.tray[h.i].c.forEach(([dr,dc])=>boardEl.children[(h.r+dr)*N+h.c+dc].classList.add("hint"));
+  clearTimeout(hintTimer); hintTimer=setTimeout(()=>{ document.querySelectorAll(".cell.hint").forEach(e=>e.classList.remove("hint")); }, 4000);
+  if(voice) say(voice);
+}
+
+/* ---------- 畫面 ---------- */
+function buildBoard(){
+  boardEl.innerHTML="";
+  for(let k=0;k<N*N;k++){ const d=document.createElement("div"); d.className="cell"; d.dataset.k=k; boardEl.appendChild(d); }
+}
+function pieceEl(p, size){
+  const h=Math.max(...p.c.map(x=>x[0]))+1, w=Math.max(...p.c.map(x=>x[1]))+1;
+  const el=document.createElement("div"); el.className="piece";
+  el.style.gridTemplateColumns=`repeat(${w},${size}px)`; el.style.gridTemplateRows=`repeat(${h},${size}px)`;
+  const on=new Set(p.c.map(([r,c])=>r*w+c));
+  for(let k=0;k<w*h;k++){ const s=document.createElement("span"); if(on.has(k)){s.className="on"; s.style.background=p.color;} el.appendChild(s); }
+  return el;
+}
+function cellPx(){ return boardEl.children[0].getBoundingClientRect().width; }
+function render(){
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const el=boardEl.children[r*N+c], v=S.board[r][c];
+    el.className="cell"+(v?" filled":""); el.style.background=v||"";
+  }
+  const stuck=trayStuck();
+  slotEls.forEach((slot,i)=>{
+    slot.innerHTML=""; const p=S.tray[i];
+    slot.className="slot"+(p?"":" empty")+(i===selected?" selected":"")+(p&&!anyFit(p)?" nofit":"");
+    if(p){ const sr=slot.getBoundingClientRect(); const sz=Math.max(18,Math.min(cellPx()*0.62,(Math.min(sr.width,sr.height)-30)/4.4)); slot.appendChild(pieceEl(p,sz)); }
+  });
+  $("btnNew").classList.toggle("pulse", stuck);
+  $("sStreak").textContent=Math.max(1,S.stats.streak);
+  $("sLines").textContent=S.stats.linesDay===today()?S.stats.lines:0;
+}
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("show"),1500); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function bubble(text, el, side){
+  clearBubbles(); const b=document.createElement("div"); b.className="bubble"; b.textContent=text; document.body.appendChild(b);
+  const r=el.getBoundingClientRect(), br=b.getBoundingClientRect();
+  if(side==="left"){ b.style.left=(r.left-br.width-16)+"px"; b.style.top=(r.top+r.height/2-br.height/2)+"px"; }
+  else { b.style.left=(r.left+r.width/2-br.width/2)+"px"; b.style.top=(r.top+r.height/2-br.height/2)+"px"; }
+}
+function clearBubbles(){ document.querySelectorAll(".bubble").forEach(e=>e.remove()); }
+
+/* ---------- 聲音 ---------- */
+let actx=null, zhVoice=null;
+function unlockAudio(){
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
+  if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }
+}
+function pickVoice(){
+  if(!("speechSynthesis" in window)) return;
+  const vs=speechSynthesis.getVoices();
+  zhVoice = vs.find(v=>/zh[-_]TW/i.test(v.lang)) || vs.find(v=>/zh/i.test(v.lang)) || null;
+}
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function say(t){
+  if(!S.set.voice || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.lang="zh-TW"; u.rate=0.85; u.pitch=1.05; if(zhVoice) u.voice=zhVoice;
+  speechSynthesis.speak(u);
+}
+function tone(freq, t0, dur, vol=0.18, type="sine"){
+  const o=actx.createOscillator(), g=actx.createGain(); o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,actx.currentTime+t0); g.gain.exponentialRampToValueAtTime(vol,actx.currentTime+t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t0+dur);
+  o.connect(g).connect(actx.destination); o.start(actx.currentTime+t0); o.stop(actx.currentTime+t0+dur+0.05);
+}
+function sfx(kind){
+  if(!S.set.sound || !actx) return;
+  try{
+    if(kind==="place") tone(520,0,0.12,0.15,"triangle");
+    else if(kind==="clear1"){ [660,830,990].forEach((f,i)=>tone(f,i*0.09,0.25)); }
+    else if(kind==="clear2"){ [660,830,990,1320].forEach((f,i)=>tone(f,i*0.08,0.3)); }
+    else if(kind==="bad") tone(220,0,0.2,0.12,"triangle");
+    else if(kind==="pick") tone(780,0,0.07,0.08,"triangle");
+  }catch(e){}
+}
+
+/* ---------- 操作：點選 + 拖曳 ---------- */
+const dragEl=$("drag");
+let drag=null; // {i, x0,y0, moved, el}
+function cellFromPoint(x,y){
+  const r=boardEl.getBoundingClientRect(), pad=6, cs=(r.width-pad*2)/N;
+  const c=Math.floor((x-r.left-pad)/cs), rr=Math.floor((y-r.top-pad)/cs);
+  if(c<0||rr<0||c>=N||rr>=N) return null;
+  return [rr,c];
+}
+function dragAnchor(x,y,p){
+  const r=boardEl.getBoundingClientRect(), pad=6, cs=(r.width-pad*2)/N;
+  const h=Math.max(...p.c.map(q=>q[0]))+1, w=Math.max(...p.c.map(q=>q[1]))+1;
+  const lift=cs*h/2+cs*0.9;           // 方塊浮在手指上方，不被手指擋住
+  const fx=(x-r.left-pad)/cs - w/2, fy=(y-lift-r.top-pad)/cs - h/2;
+  const ar=Math.round(fy), ac=Math.round(fx);
+  if(fits(p.c,ar,ac)) return [ar,ac];
+  let best=null, bd=9;                // 差一點點也幫忙吸附
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(fits(p.c,ar+dr,ac+dc)){ const d=Math.abs(fy-(ar+dr))+Math.abs(fx-(ac+dc)); if(d<bd&&d<1.3){bd=d;best=[ar+dr,ac+dc];} }
+  }
+  return best;
+}
+function showGhost(p, a){
+  document.querySelectorAll(".cell.ghost").forEach(e=>{e.classList.remove("ghost"); const k=+e.dataset.k; e.style.background=S.board[Math.floor(k/N)][k%N]||"";});
+  if(!a) return;
+  p.c.forEach(([dr,dc])=>{const e=boardEl.children[(a[0]+dr)*N+a[1]+dc]; e.classList.add("ghost"); e.style.background=p.color;});
+}
+function poke(){
+  clearTimeout(idleTimer); idleSaid=false;
+  idleTimer=setTimeout(()=>{ if(!busy && !idleSaid && $("ovStart").classList.contains("hide")){ idleSaid=true; showHint(SAY.idle); } }, 30000);
+}
+
+slotEls.forEach((slot,i)=>{
+  slot.addEventListener("pointerdown",e=>{
+    if(busy||!S.tray[i]) return; poke();
+    drag={i,x0:e.clientX,y0:e.clientY,moved:false}; slot.setPointerCapture(e.pointerId);
+  });
+  slot.addEventListener("pointermove",e=>{
+    if(!drag||drag.i!==i) return;
+    const p=S.tray[i];
+    if(!drag.moved && Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>14){
+      drag.moved=true; selected=i; render();
+      dragEl.innerHTML=""; dragEl.appendChild(pieceEl(p,cellPx())); dragEl.style.display="block";
+    }
+    if(drag.moved){
+      const cs=cellPx(), h=Math.max(...p.c.map(q=>q[0]))+1, w=Math.max(...p.c.map(q=>q[1]))+1;
+      const lift=cs*h/2+cs*0.9;
+      dragEl.style.transform=`translate(${e.clientX-w*cs/2}px,${e.clientY-lift-h*cs/2}px)`;
+      showGhost(p, dragAnchor(e.clientX,e.clientY,p));
+    }
+  });
+  const end=e=>{
+    if(!drag||drag.i!==i) return;
+    const d=drag; drag=null; dragEl.style.display="none";
+    if(d.moved){
+      const p=S.tray[i], a=dragAnchor(e.clientX,e.clientY,p); showGhost(p,null);
+      if(a) place(i,a[0],a[1]);
+      else if(cellFromPoint(e.clientX,e.clientY)){ sfx("bad"); say(SAY.bad); render(); }
+      else render();
+    } else {
+      selected = (selected===i) ? -1 : i; sfx("pick"); render();
+      if(tut===1 && selected>=0){ tut=2; say(SAY.tut2); bubble("再點棋盤上的格子", boardEl, "top"); }
+    }
+  };
+  slot.addEventListener("pointerup",end);
+  slot.addEventListener("pointercancel",()=>{ if(drag&&drag.i===i){ drag=null; dragEl.style.display="none"; showGhost({c:[]},null); render(); } });
+});
+
+boardEl.addEventListener("pointerdown",e=>{
+  if(busy) return; poke();
+  const rc=cellFromPoint(e.clientX,e.clientY); if(!rc) return;
+  if(selected<0){
+    const firstFit=S.tray.findIndex(p=>p&&anyFit(p));
+    if(firstFit<0){ say(SAY.noFit); return; }
+    selected=firstFit; render(); toast("先選右邊的方塊"); return;
+  }
+  const p=S.tray[selected], a=bestAnchorForTap(p,rc[0],rc[1]);
+  if(a) place(selected,a[0],a[1]);
+  else { sfx("bad"); say(SAY.bad); const el=boardEl.children[rc[0]*N+rc[1]]; el.style.transform="scale(.85)"; setTimeout(()=>el.style.transform="",180); }
+});
+
+$("btnUndo").onclick=()=>{
+  if(busy) return; poke();
+  const u=undoStack.pop(); if(!u){ toast("已經退到最前面了"); return; }
+  S.board=u.board; S.tray=u.tray; S.stats=u.stats; selected=-1; save(); render(); sfx("pick");
+};
+$("btnHint").onclick=()=>{ if(busy) return; poke(); showHint(SAY.hint); };
+$("btnNew").onclick=()=>{
+  if(busy) return; poke();
+  undoStack.push(clone({board:S.board,tray:S.tray,stats:S.stats}));
+  S.tray=newTray(true); selected=-1; save(); render(); sfx("pick"); toast("換好新方塊了");
+};
+
+/* ---------- 開始、設定、休息 ---------- */
+$("btnStart").onclick=()=>{
+  unlockAudio(); $("ovStart").classList.add("hide"); dayCheck(false);
+  if(S.tray.every(p=>!p)) S.tray=newTray(false);
+  render(); poke();
+  if(!S.tutDone){
+    tut=1; setTimeout(()=>{ say(SAY.tut1); const k=S.tray.findIndex(p=>p&&anyFit(p)); bubble("先點這個方塊", slotEls[Math.max(0,k)], "left"); }, 300);
+  } else setTimeout(()=>say(SAY.welcome),300);
+};
+if(S.tutDone || S.board.some(r=>r.some(x=>x))){ $("startMsg").innerHTML="上次的棋盤幫您留著，<br>點一下繼續玩。"; $("btnStart").textContent="繼續玩"; }
+
+let pressT=null;
+$("title").addEventListener("pointerdown",()=>{ $("title").classList.add("pressing"); pressT=setTimeout(openSet,3000); });
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("title").addEventListener(ev,()=>{ clearTimeout(pressT); $("title").classList.remove("pressing"); }));
+function syncToggles(){
+  [["tVoice","voice"],["tSound","sound"]].forEach(([id,k])=>{ $(id).textContent=S.set[k]?"開":"關"; $(id).classList.toggle("on",S.set[k]); });
+}
+function openSet(){ $("title").classList.remove("pressing"); syncToggles(); $("btnReset").textContent="清空棋盤重新開始"; $("btnReset").dataset.arm=""; $("ovSet").classList.remove("hide"); }
+$("tVoice").onclick=()=>{ S.set.voice=!S.set.voice; if(!S.set.voice&&"speechSynthesis" in window) speechSynthesis.cancel(); syncToggles(); save(); };
+$("tSound").onclick=()=>{ S.set.sound=!S.set.sound; syncToggles(); save(); };
+$("btnReset").onclick=()=>{
+  const b=$("btnReset");
+  if(!b.dataset.arm){ b.dataset.arm="1"; b.textContent="確定要清空嗎？再按一次"; return; }
+  undoStack=[]; S.board=fresh().board; S.tray=newTray(false); selected=-1; save(); render(); $("ovSet").classList.add("hide");
+};
+$("btnSetClose").onclick=()=>$("ovSet").classList.add("hide");
+
+let lastTick=Date.now();
+setInterval(()=>{
+  const now=Date.now(), dt=now-lastTick; lastTick=now;
+  if(document.hidden || !$("ovStart").classList.contains("hide") || !$("ovRest").classList.contains("hide")) return;
+  if(dt>5000) return;
+  S.playMs=(S.playMs||0)+dt;
+  if(S.playMs>=30*60*1000){ S.playMs=0; $("ovRest").classList.remove("hide"); say(SAY.rest); }
+  if(now%15000<1000) save();
+},1000);
+$("btnRest").onclick=()=>{ $("ovRest").classList.add("hide"); poke(); };
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ save(); } else { S.playMs=0; dayCheck(false); render(); } });
+document.addEventListener("contextmenu",e=>e.preventDefault());
+document.addEventListener("gesturestart",e=>e.preventDefault());
+window.addEventListener("resize",()=>render());
+
+buildBoard(); dayCheck(false); render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
