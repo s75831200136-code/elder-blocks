@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="方塊排排坐">
+<meta name="apple-mobile-web-app-title" content="動動腦">
 <meta name="theme-color" content="#faf5ea">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-512.png">
-<title>方塊排排坐</title>
+<title>動動腦遊戲大全</title>
 <style>
 :root{
   --bg:#faf5ea; --panel:#fffdf8; --line:#e6dcc8; --empty:#f1ead9; --ink:#3a2f22; --ink2:#7a6a55;
@@ -71,7 +71,32 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
 #toast.show{opacity:1}
 .bubble{position:fixed;z-index:70;background:#fff7d6;border:3px solid #e6b422;color:var(--ink);font-size:26px;font-weight:700;padding:12px 22px;border-radius:20px;pointer-events:none;animation:bob 1.4s ease-in-out infinite;white-space:nowrap}
 @keyframes bob{50%{transform:translateY(-8px)}}
+.hide{display:none!important}
+.hleft{display:flex;align-items:center;gap:10px}
+#homeBtn{font-size:22px;font-weight:700;padding:10px 18px;border-radius:14px;border:3px solid var(--line);background:var(--panel);font-family:inherit;color:var(--ink)}
+.menu{display:flex;gap:22px;margin-top:18px}
+.gamebtn{flex:1;border:3px solid var(--line);background:#fff;border-radius:24px;padding:26px 10px;font-family:inherit;color:var(--ink);font-size:30px;font-weight:700}
+.gamebtn:active{transform:scale(.97);background:#f3ecdc}
+.gamebtn small{display:block;font-size:19px;font-weight:400;color:var(--ink2);margin-top:8px;line-height:1.5}
+.gamebtn .ico{display:grid;grid-template-columns:repeat(3,34px);gap:5px;justify-content:center;margin-bottom:16px}
+.gamebtn .ico span{height:34px;border-radius:7px;background:var(--empty)}
+#hgrid{width:var(--bs);height:var(--bs);display:grid;gap:8px;padding:10px;background:var(--line);border-radius:18px;flex:none}
+.hc{border-radius:12px;background:var(--empty);display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs) / 10);font-weight:700;color:#c0562f;transition:background .15s}
+.hc.on{box-shadow:inset 0 -6px 0 rgba(0,0,0,.18), inset 0 4px 0 rgba(255,255,255,.35)}
+.hc.miss{outline:5px dashed #c0562f;outline-offset:-9px;background:#fdeee6}
+.hc.extra{background:#f6dcd2}
+#hside{height:var(--bs);width:min(34vw,440px);display:flex;flex-direction:column;gap:14px}
+#hmsg{flex:1;min-height:0;background:var(--panel);border:3px solid var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:32px;font-weight:700;line-height:1.45}
+#hmsg small{display:block;font-size:21px;font-weight:400;color:var(--ink2);margin-top:12px;line-height:1.6}
+#hmsg .cnt{font-size:26px;color:var(--accent);margin-top:14px}
+#hbtns{display:flex;flex-direction:column;gap:12px}
+#hbtns button{height:84px;font-size:30px;font-weight:700;border-radius:20px;border:3px solid var(--line);background:var(--panel);font-family:inherit;color:var(--ink)}
+#hbtns button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+#hbtns button:active{transform:scale(.97)}
 @media (orientation:portrait){
+  #hside{height:auto;width:var(--bs)}
+  #hmsg{min-height:170px;flex:none}
+  #hbtns{flex-direction:row} #hbtns button{flex:1}
   :root{--bs:min(calc(100vw - 40px), calc(100vh - 420px))}
   main{flex-direction:column;gap:20px}
   #side{height:auto;width:var(--bs)}
@@ -82,13 +107,17 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
 <body>
 <div id="app">
   <header>
-    <div id="title">方塊排排坐</div>
-    <div class="stats">
+    <div class="hleft"><button id="homeBtn" class="hide">回選單</button><div id="title">動動腦遊戲大全</div></div>
+    <div class="stats" id="g1stats">
       <div class="stat">連續玩 <b id="sStreak">1</b> 天</div>
       <div class="stat">今天消了 <b id="sLines">0</b> 行</div>
     </div>
+    <div class="stats hide" id="g2stats">
+      <div class="stat">第 <b id="hLv">1</b> 關</div>
+      <div class="stat">今天蓋了 <b id="hDone">0</b> 間</div>
+    </div>
   </header>
-  <main>
+  <main id="g1">
     <div id="board"></div>
     <div id="side">
       <div id="tray"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
@@ -99,15 +128,28 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
       </div>
     </div>
   </main>
+  <main id="g2" class="hide">
+    <div id="hgrid"></div>
+    <div id="hside">
+      <div id="hmsg"></div>
+      <div id="hbtns"></div>
+    </div>
+  </main>
 </div>
 <div id="drag"></div>
 <div id="toast"></div>
 
 <div class="overlay" id="ovStart">
-  <div class="card">
-    <h1>方塊排排坐</h1>
-    <p id="startMsg">把方塊放進格子裡，<br>排滿一整行就會消掉。</p>
-    <button class="big" id="btnStart">開始玩</button>
+  <div class="card" style="max-width:760px">
+    <h1>今天想玩哪一個？</h1>
+    <div class="menu">
+      <button class="gamebtn" id="btnG1">
+        <div class="ico"><span style="background:#e8604c"></span><span style="background:#e8604c"></span><span></span><span style="background:#3f8fd2"></span><span style="background:#3f8fd2"></span><span style="background:#3f8fd2"></span><span></span><span style="background:#5bb06b"></span><span></span></div>
+        方塊排排坐<small>把方塊放進格子，<br>排滿一行就消掉</small></button>
+      <button class="gamebtn" id="btnG2">
+        <div class="ico"><span></span><span style="background:#f2a93b"></span><span></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span style="background:#f2a93b"></span><span></span><span style="background:#f2a93b"></span></div>
+        看圖蓋房子<small>先記住圖案，<br>再照著蓋出來</small></button>
+    </div>
   </div>
 </div>
 <div class="overlay hide" id="ovRest">
@@ -122,6 +164,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
     <h1 style="text-align:center">設定</h1>
     <div class="row">語音鼓勵<button class="toggle" id="tVoice"></button></div>
     <div class="row">音效<button class="toggle" id="tSound"></button></div>
+    <div class="row">背景音樂<button class="toggle" id="tMusic"></button></div>
     <div style="text-align:center">
       <button class="ghostbtn danger" id="btnReset">清空棋盤重新開始</button><br>
       <button class="big" id="btnSetClose" style="margin-top:22px">關閉</button>
@@ -240,7 +283,7 @@ function afterPlace(n){
   if(tut===2){ tut=3; S.tutDone=true; clearBubbles(); say(SAY.tut3); }
   else if(emptyBoard && n) { toast("全部清空！"); say(SAY.empty); }
   else if(n>1){ toast("一次消 "+n+" 行！"); say(pick(SAY.clear2)); }
-  else if(n===1){ toast(pick(SAY.clear1)); say(pick(SAY.clear1)); }
+  else if(n===1){ toast(pick(SAY.clear1)); }
   if(trayStuck()){ setTimeout(()=>{ if(trayStuck()) say(SAY.noFit); }, n?1600:300); }
   save(); render();
 }
@@ -341,20 +384,28 @@ function clearBubbles(){ document.querySelectorAll(".bubble").forEach(e=>e.remov
 
 /* ---------- 聲音 ---------- */
 let actx=null, zhVoice=null;
+/* 背景音樂：audio/bgm.mp3（用 Suno 做好放進去就會播；沒有檔案就安靜不報錯） */
+if(S.set.music===undefined) S.set.music=true;
+const bgm=new Audio("audio/bgm.mp3"); bgm.loop=true; bgm.volume=0.22; bgm.preload="none";
+function playMusic(){
+  if(S.set.music && cur>0 && !document.hidden){ bgm.play().catch(()=>{}); } else bgm.pause();
+}
 function unlockAudio(){
+  setTimeout(playMusic,0);
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
   if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }
 }
 function pickVoice(){
   if(!("speechSynthesis" in window)) return;
-  const vs=speechSynthesis.getVoices();
-  zhVoice = vs.find(v=>/zh[-_]TW/i.test(v.lang)) || vs.find(v=>/zh/i.test(v.lang)) || null;
+  const vs=speechSynthesis.getVoices(), tw=vs.filter(v=>/zh[-_]TW/i.test(v.lang));
+  const good=v=>/premium|enhanced|加強|高品質|neural|natural/i.test(v.name);
+  zhVoice = tw.find(good) || tw[0] || vs.find(v=>/zh/i.test(v.lang)&&good(v)) || vs.find(v=>/zh/i.test(v.lang)) || null;
 }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 function say(t){
   if(!S.set.voice || !("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t); u.lang="zh-TW"; u.rate=0.85; u.pitch=1.05; if(zhVoice) u.voice=zhVoice;
+  const u=new SpeechSynthesisUtterance(t); u.lang="zh-TW"; u.rate=0.92; u.pitch=1; if(zhVoice) u.voice=zhVoice;
   speechSynthesis.speak(u);
 }
 function tone(freq, t0, dur, vol=0.18, type="sine"){
@@ -403,7 +454,7 @@ function showGhost(p, a){
 }
 function poke(){
   clearTimeout(idleTimer); idleSaid=false;
-  idleTimer=setTimeout(()=>{ if(!busy && !idleSaid && $("ovStart").classList.contains("hide")){ idleSaid=true; showHint(SAY.idle); } }, 30000);
+  idleTimer=setTimeout(()=>{ if(!busy && !idleSaid && cur===1 && $("ovRest").classList.contains("hide")){ idleSaid=true; showHint(SAY.idle); } }, 30000);
 }
 
 slotEls.forEach((slot,i)=>{
@@ -468,31 +519,134 @@ $("btnNew").onclick=()=>{
 };
 
 /* ---------- 開始、設定、休息 ---------- */
-$("btnStart").onclick=()=>{
-  unlockAudio(); $("ovStart").classList.add("hide"); dayCheck(false);
+let cur=0;
+function showGame(g){
+  cur=g;
+  $("g1").classList.toggle("hide",g!==1); $("g2").classList.toggle("hide",g!==2);
+  $("g1stats").classList.toggle("hide",g!==1); $("g2stats").classList.toggle("hide",g!==2);
+  $("homeBtn").classList.toggle("hide",!g); $("ovStart").classList.toggle("hide",g!==0);
+  $("title").textContent = g===2 ? "看圖蓋房子" : g===1 ? "方塊排排坐" : "動動腦遊戲大全";
+}
+$("btnG1").onclick=()=>{
+  unlockAudio(); showGame(1); dayCheck(false);
   if(S.tray.every(p=>!p)) S.tray=newTray(false);
   render(); poke();
   if(!S.tutDone){
-    tut=1; setTimeout(()=>{ say(SAY.tut1); const k=S.tray.findIndex(p=>p&&anyFit(p)); bubble("先點這個方塊", slotEls[Math.max(0,k)], "left"); }, 300);
-  } else setTimeout(()=>say(SAY.welcome),300);
+    tut=1; setTimeout(()=>{ if(cur!==1||tut!==1) return; say(SAY.tut1); const k=S.tray.findIndex(p=>p&&anyFit(p)); bubble("先點這個方塊", slotEls[Math.max(0,k)], "left"); }, 300);
+  }
 };
-if(S.tutDone || S.board.some(r=>r.some(x=>x))){ $("startMsg").innerHTML="上次的棋盤幫您留著，<br>點一下繼續玩。"; $("btnStart").textContent="繼續玩"; }
+$("btnG2").onclick=()=>{ unlockAudio(); showGame(2); newHouse(true); };
+$("homeBtn").onclick=()=>{
+  if(busy) return;
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  clearBubbles(); clearTimeout(idleTimer); clearTimeout(H.peekT); selected=-1; tut=0;
+  save(); showGame(0); playMusic();
+};
 
 let pressT=null;
 $("title").addEventListener("pointerdown",()=>{ $("title").classList.add("pressing"); pressT=setTimeout(openSet,3000); });
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("title").addEventListener(ev,()=>{ clearTimeout(pressT); $("title").classList.remove("pressing"); }));
 function syncToggles(){
-  [["tVoice","voice"],["tSound","sound"]].forEach(([id,k])=>{ $(id).textContent=S.set[k]?"開":"關"; $(id).classList.toggle("on",S.set[k]); });
+  [["tVoice","voice"],["tSound","sound"],["tMusic","music"]].forEach(([id,k])=>{ $(id).textContent=S.set[k]?"開":"關"; $(id).classList.toggle("on",S.set[k]); });
 }
 function openSet(){ $("title").classList.remove("pressing"); syncToggles(); $("btnReset").textContent="清空棋盤重新開始"; $("btnReset").dataset.arm=""; $("ovSet").classList.remove("hide"); }
 $("tVoice").onclick=()=>{ S.set.voice=!S.set.voice; if(!S.set.voice&&"speechSynthesis" in window) speechSynthesis.cancel(); syncToggles(); save(); };
 $("tSound").onclick=()=>{ S.set.sound=!S.set.sound; syncToggles(); save(); };
+$("tMusic").onclick=()=>{ S.set.music=!S.set.music; syncToggles(); save(); playMusic(); };
 $("btnReset").onclick=()=>{
   const b=$("btnReset");
   if(!b.dataset.arm){ b.dataset.arm="1"; b.textContent="確定要清空嗎？再按一次"; return; }
   undoStack=[]; S.board=fresh().board; S.tray=newTray(false); selected=-1; save(); render(); $("ovSet").classList.add("hide");
 };
 $("btnSetClose").onclick=()=>$("ovSet").classList.add("hide");
+
+/* ==================== 看圖蓋房子 ==================== */
+const hgrid=$("hgrid"), hmsg=$("hmsg"), hbtns=$("hbtns");
+S.house = S.house || {level:1, done:0, day:"", introDone:false};
+const HSPEC=[[3,3],[3,4],[4,4],[4,5],[4,6],[5,6],[5,7],[5,8],[5,9],[5,10],[6,10],[6,12]];
+const H={n:3, k:3, target:new Set(), built:new Set(), phase:"watch", tries:0, color:COLORS[0], peekT:null};
+function hDay(){ const t=today(); if(S.house.day!==t){ S.house.day=t; S.house.done=0; } }
+function genPattern(n,k){
+  const set=new Set([Math.floor(Math.random()*n*n)]);
+  while(set.size<k){   // 從一格慢慢長出去，圖案會連在一起，比較好記
+    const arr=[...set], base=arr[Math.floor(Math.random()*arr.length)];
+    const r=Math.floor(base/n), c=base%n, d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)];
+    const rr=r+d[0], cc=c+d[1];
+    if(rr>=0&&cc>=0&&rr<n&&cc<n) set.add(rr*n+cc);
+  }
+  return set;
+}
+function newHouse(){
+  hDay();
+  const [n,k]=HSPEC[Math.min(S.house.level,HSPEC.length)-1];
+  H.n=n; H.k=k; H.target=genPattern(n,k); H.built=new Set(); H.tries=0; H.color=pick(COLORS);
+  hgrid.innerHTML="";
+  hgrid.style.gridTemplateColumns=`repeat(${n},1fr)`; hgrid.style.gridTemplateRows=`repeat(${n},1fr)`;
+  for(let i=0;i<n*n;i++){ const d=document.createElement("div"); d.className="hc"; d.dataset.k=i; hgrid.appendChild(d); }
+  setPhase("watch");
+}
+function hBtn(label, fn, main){ const b=document.createElement("button"); b.textContent=label; if(main) b.className="main"; b.onclick=()=>{ sfx("pick"); fn(); }; hbtns.appendChild(b); }
+function setPhase(p){
+  H.phase=p; clearTimeout(H.peekT); hbtns.innerHTML=""; renderHouse();
+  if(p==="watch"){
+    hmsg.innerHTML=`記住這個圖案<small>看清楚一共 ${H.k} 塊、排在哪裡，<br>記好了就按下面的綠色按鈕。</small>`;
+    hBtn("記好了", ()=>setPhase("build"), true);
+    if(!S.house.introDone){ say("先記住這個圖案，記好了就按綠色按鈕。"); }
+  } else if(p==="build"){
+    hmsg.innerHTML=`照剛才的圖案蓋出來<small>點格子放方塊，再點一次就拿掉。</small><div class="cnt" id="hcnt"></div>`;
+    hBtn("蓋好了", checkHouse, true);
+    hBtn("偷看一下", ()=>{ H.phase="peek"; renderHouse(); H.peekT=setTimeout(()=>{ if(H.phase==="peek"){ H.phase="build"; renderHouse(); } },2500); });
+    hBtn("全部拿掉", ()=>{ H.built.clear(); renderHouse(); });
+    if(!S.house.introDone){ S.house.introDone=true; save(); say("換您蓋囉，點格子把方塊放上去。"); }
+    hCount();
+  } else if(p==="ok"){
+    hmsg.innerHTML=`完全正確！<small>${H.tries===0?"一次就蓋對，下一間會難一點點。":"再接再厲，下一間繼續加油。"}</small>`;
+    hBtn("蓋下一間", newHouse, true);
+  } else if(p==="bad"){
+    hmsg.innerHTML=`差一點點！<small>紅色虛線是少放的格子，<br>打叉的是多放的格子。</small>`;
+    hBtn("再試一次", ()=>{ for(const k of [...H.built]) if(!H.target.has(k)) H.built.delete(k); setPhase("build"); }, true);
+    hBtn("看答案", ()=>setPhase("answer"));
+  } else if(p==="answer"){
+    hmsg.innerHTML=`正確答案是這樣<small>沒關係，下一間會簡單一點。</small>`;
+    hBtn("蓋下一間", ()=>{ if(S.house.level>1) S.house.level--; save(); newHouse(); }, true);
+  }
+  $("hLv").textContent=S.house.level; $("hDone").textContent=S.house.done;
+}
+function hCount(){ const e=$("hcnt"); if(e) e.textContent=`已經放了 ${H.built.size} 塊`; }
+function renderHouse(){
+  const showT = H.phase==="watch"||H.phase==="peek"||H.phase==="answer";
+  [...hgrid.children].forEach((el,k)=>{
+    el.className="hc"; el.textContent=""; el.style.background="";
+    let on;
+    if(showT) on=H.target.has(k);
+    else if(H.phase==="bad"){
+      on=H.built.has(k)&&H.target.has(k);
+      if(H.built.has(k)&&!H.target.has(k)){ el.classList.add("extra"); el.textContent="✕"; }
+      if(!H.built.has(k)&&H.target.has(k)) el.classList.add("miss");
+    } else on=H.built.has(k);
+    if(on){ el.classList.add("on"); el.style.background=H.color; }
+  });
+  hCount();
+}
+function checkHouse(){
+  if(H.built.size===0){ toast("還沒放方塊喔"); return; }
+  const same = H.built.size===H.target.size && [...H.target].every(k=>H.built.has(k));
+  if(same){
+    hDay(); S.house.done++;
+    if(H.tries===0 && S.house.level<HSPEC.length) S.house.level++;
+    sfx("clear2"); say(pick(["完全正確，記性真好！","一模一樣，太厲害了！","蓋得真漂亮！"]));
+    save(); setPhase("ok");
+  } else {
+    H.tries++; sfx("bad"); say("差一點點，再試一次看看。"); setPhase("bad");
+  }
+}
+hgrid.addEventListener("pointerdown",e=>{
+  if(H.phase!=="build") return;
+  const el=e.target.closest(".hc"); if(!el) return;
+  const k=+el.dataset.k;
+  if(H.built.has(k)){ H.built.delete(k); sfx("pick"); } else { H.built.add(k); sfx("place"); }
+  renderHouse();
+});
 
 let lastTick=Date.now();
 setInterval(()=>{
@@ -504,7 +658,7 @@ setInterval(()=>{
   if(now%15000<1000) save();
 },1000);
 $("btnRest").onclick=()=>{ $("ovRest").classList.add("hide"); poke(); };
-document.addEventListener("visibilitychange",()=>{ if(document.hidden){ save(); } else { S.playMs=0; dayCheck(false); render(); } });
+document.addEventListener("visibilitychange",()=>{ playMusic(); if(document.hidden){ save(); } else { S.playMs=0; dayCheck(false); render(); } });
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("gesturestart",e=>e.preventDefault());
 window.addEventListener("resize",()=>render());

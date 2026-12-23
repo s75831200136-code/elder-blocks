@@ -1,6 +1,6 @@
 {
-  "name": "方塊排排坐",
-  "short_name": "方塊排排坐",
+  "name": "動動腦遊戲大全",
+  "short_name": "動動腦",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
