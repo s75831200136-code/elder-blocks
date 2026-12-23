@@ -164,7 +164,6 @@ main{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-h
     <h1 style="text-align:center">設定</h1>
     <div class="row">語音鼓勵<button class="toggle" id="tVoice"></button></div>
     <div class="row">音效<button class="toggle" id="tSound"></button></div>
-    <div class="row">背景音樂<button class="toggle" id="tMusic"></button></div>
     <div style="text-align:center">
       <button class="ghostbtn danger" id="btnReset">清空棋盤重新開始</button><br>
       <button class="big" id="btnSetClose" style="margin-top:22px">關閉</button>
@@ -384,14 +383,7 @@ function clearBubbles(){ document.querySelectorAll(".bubble").forEach(e=>e.remov
 
 /* ---------- 聲音 ---------- */
 let actx=null, zhVoice=null;
-/* 背景音樂：audio/bgm.mp3（用 Suno 做好放進去就會播；沒有檔案就安靜不報錯） */
-if(S.set.music===undefined) S.set.music=true;
-const bgm=new Audio("audio/bgm.mp3"); bgm.loop=true; bgm.volume=0.22; bgm.preload="none";
-function playMusic(){
-  if(S.set.music && cur>0 && !document.hidden){ bgm.play().catch(()=>{}); } else bgm.pause();
-}
 function unlockAudio(){
-  setTimeout(playMusic,0);
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
   if("speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(" "); u.volume=0; speechSynthesis.speak(u); }
 }
@@ -420,17 +412,30 @@ const clips={};
 let cheerAt=0;
 function cheer(n){
   const a=clips[n]; if(!S.set.sound || !a || a._bad || a.readyState<2) return false;
-  try{ bgm.volume=0.08; a.currentTime=0; a.play().catch(()=>{}); a.onended=()=>{ bgm.volume=0.22; }; cheerAt=Date.now(); return true; }catch(e){ return false; }
+  try{ a.currentTime=0; a.play().catch(()=>{}); cheerAt=Date.now(); return true; }catch(e){ return false; }
 }
 function sayCheer(t){ if(Date.now()-cheerAt>2000) say(t); }   // 有播慶祝歌就不再念，避免疊在一起
+/* 木琴音色：基音＋高八度泛音，快速衰減，聽起來圓潤不刺耳 */
+function mallet(freq, t0, vol=0.2, dur=0.45){
+  tone(freq, t0, dur, vol, "sine");
+  tone(freq*4, t0, dur*0.25, vol*0.18, "sine");
+}
+/* 放下方塊的「叩」：音高往下滑的短木頭聲 */
+function knock(t0=0){
+  const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+t0;
+  o.type="sine"; o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(140,t+0.09);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.32,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.2);
+}
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5];   // 五聲音階，怎麼組都好聽
 function sfx(kind){
   if(!S.set.sound || !actx) return;
   try{
-    if(kind==="place") tone(520,0,0.12,0.15,"triangle");
-    else if(kind==="clear1"){ [660,830,990].forEach((f,i)=>tone(f,i*0.09,0.25)); }
-    else if(kind==="clear2"){ [660,830,990,1320].forEach((f,i)=>tone(f,i*0.08,0.3)); }
-    else if(kind==="bad") tone(220,0,0.2,0.12,"triangle");
-    else if(kind==="pick") tone(780,0,0.07,0.08,"triangle");
+    if(kind==="place") knock();
+    else if(kind==="pick") mallet(1046.5,0,0.07,0.15);
+    else if(kind==="clear1"){ [0,2,4,5].forEach((n,i)=>mallet(PENTA[n],i*0.08,0.17)); }
+    else if(kind==="clear2"){ [0,2,3,4,5,7].forEach((n,i)=>mallet(PENTA[n],i*0.07,0.17)); mallet(PENTA[5],0.5,0.14,0.9); mallet(PENTA[2]*2,0.5,0.08,0.9); }
+    else if(kind==="bad"){ mallet(392,0,0.12,0.25); mallet(329.63,0.13,0.12,0.35); }
   }catch(e){}
 }
 
@@ -549,19 +554,18 @@ $("homeBtn").onclick=()=>{
   if(busy) return;
   if("speechSynthesis" in window) speechSynthesis.cancel();
   clearBubbles(); clearTimeout(idleTimer); clearTimeout(H.peekT); selected=-1; tut=0;
-  save(); showGame(0); playMusic();
+  save(); showGame(0);
 };
 
 let pressT=null;
 $("title").addEventListener("pointerdown",()=>{ $("title").classList.add("pressing"); pressT=setTimeout(openSet,3000); });
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("title").addEventListener(ev,()=>{ clearTimeout(pressT); $("title").classList.remove("pressing"); }));
 function syncToggles(){
-  [["tVoice","voice"],["tSound","sound"],["tMusic","music"]].forEach(([id,k])=>{ $(id).textContent=S.set[k]?"開":"關"; $(id).classList.toggle("on",S.set[k]); });
+  [["tVoice","voice"],["tSound","sound"]].forEach(([id,k])=>{ $(id).textContent=S.set[k]?"開":"關"; $(id).classList.toggle("on",S.set[k]); });
 }
 function openSet(){ $("title").classList.remove("pressing"); syncToggles(); $("btnReset").textContent="清空棋盤重新開始"; $("btnReset").dataset.arm=""; $("ovSet").classList.remove("hide"); }
 $("tVoice").onclick=()=>{ S.set.voice=!S.set.voice; if(!S.set.voice&&"speechSynthesis" in window) speechSynthesis.cancel(); syncToggles(); save(); };
 $("tSound").onclick=()=>{ S.set.sound=!S.set.sound; syncToggles(); save(); };
-$("tMusic").onclick=()=>{ S.set.music=!S.set.music; syncToggles(); save(); playMusic(); };
 $("btnReset").onclick=()=>{
   const b=$("btnReset");
   if(!b.dataset.arm){ b.dataset.arm="1"; b.textContent="確定要清空嗎？再按一次"; return; }
@@ -668,7 +672,7 @@ setInterval(()=>{
   if(now%15000<1000) save();
 },1000);
 $("btnRest").onclick=()=>{ $("ovRest").classList.add("hide"); poke(); };
-document.addEventListener("visibilitychange",()=>{ playMusic(); if(document.hidden){ save(); } else { S.playMs=0; dayCheck(false); render(); } });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ save(); } else { S.playMs=0; dayCheck(false); render(); } });
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.addEventListener("gesturestart",e=>e.preventDefault());
 window.addEventListener("resize",()=>render());
